@@ -120,7 +120,25 @@ static void PaintTabBarBuffered(HWND window, HDC target, const RECT& dirty, void
 
 static void PaintConsoleTabs(HWND tabs, HDC dc)
 {
-	const auto colors = GetTabPalette();
+	auto colors = GetTabPalette();
+	const bool highContrast = CDwmHelper::IsHighContrast();
+	const bool dark = !highContrast && CDwmHelper::IsWindowsDarkMode();
+	const bool useAccent = gpSet && gpSet->isTabsUseWindowsAccent;
+	if (!highContrast && !useAccent)
+	{
+		if (dark)
+		{
+			colors.inactive = RGB(42, 42, 42);
+			colors.active = RGB(74, 74, 74);
+		}
+		else
+		{
+			colors.inactive = colors.active;
+			colors.text = colors.activeText;
+			colors.active = CDwmHelper::BlendColors(colors.active, colors.activeText, 17);
+		}
+	}
+
 	const int saved = SaveDC(dc);
 	const auto brush = static_cast<HBRUSH>(GetStockObject(DC_BRUSH));
 	RECT client = {};
@@ -135,7 +153,6 @@ static void PaintConsoleTabs(HWND tabs, HDC dc)
 	int iconWidth = 0, iconHeight = 0;
 	if (icons)
 		ImageList_GetIconSize(icons, &iconWidth, &iconHeight);
-	const bool highContrast = CDwmHelper::IsHighContrast();
 	const auto alternate = highContrast ? GetSysColor(COLOR_WINDOW)
 		: CDwmHelper::BlendColors(colors.inactive, colors.text, 7);
 	const auto alternateText = highContrast ? GetSysColor(COLOR_WINDOWTEXT)
@@ -143,7 +160,6 @@ static void PaintConsoleTabs(HWND tabs, HDC dc)
 	POINT cursor = {};
 	GetCursorPos(&cursor);
 	ScreenToClient(tabs, &cursor);
-	const bool dark = !highContrast && CDwmHelper::IsWindowsDarkMode();
 	const int selected = TabCtrl_GetCurSel(tabs);
 	const int count = TabCtrl_GetItemCount(tabs);
 	for (int i = 0; i < count; ++i)
@@ -167,7 +183,7 @@ static void PaintConsoleTabs(HWND tabs, HDC dc)
 		--item.right;
 		const bool hovered = dark && !isSelected && PtInRect(&item, cursor);
 		const auto normal = i % 2 == 0 ? colors.inactive : alternate;
-		const auto hover = gpSet->isTabsUseWindowsAccent
+		const auto hover = useAccent
 			? CDwmHelper::BlendColors(normal, colors.active, 50) : DarkMode::Hover;
 		const auto background = isSelected ? colors.active : hovered ? hover : normal;
 		const auto foreground = isSelected ? colors.activeText
