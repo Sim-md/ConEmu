@@ -37,6 +37,7 @@ THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "RConPalette.h"
 #include "RealConsole.h"
 #include "../common/ConsoleMixAttr.h"
+#include "../common/UnicodeGrapheme.h"
 #include "../common/wcchars.h"
 
 #define DEBUGSTRTRUEMOD(s) //DEBUGSTR(s)
@@ -198,8 +199,35 @@ void CRConData::FinalRelease()
 	delete p;
 }
 
-// returns count of *lines* were copied to pChar/pAttr
-// nWidth & nHeight - dimension which VCon want to display
+unsigned CRConData::GetGlyphFlags(int codePoint, bool hasTrail, bool isConPty)
+{
+	const int width = get_wcwidth(codePoint);
+	if (!isConPty && codePoint >= 0x00AD)
+	{
+		// The screen buffer already assigns cells to marks, even when a font
+		// would place them on a neighbouring glyph or give them a different advance.
+		// GDI can render Mongolian free variation selectors, including their
+		// visible fallback form in a Win32 console. Let it shape these selectors.
+		const bool mongolianSelector = (codePoint >= 0x180B && codePoint <= 0x180D) || codePoint == 0x180F;
+		const bool invisible = !mongolianSelector
+			&& conpty_unicode::Lookup(conpty_unicode::DefaultIgnorableRanges, codePoint) != 0;
+		if (invisible || width == 0 || conpty_unicode::Lookup(conpty_unicode::ConsoleMarkRanges, codePoint))
+		{
+			return CharAttr2_GridAdvance | (invisible ? CharAttr2_InvisibleGlyph : 0);
+		}
+
+		// A fallback font can measure a consonant in isolation as wider than
+		// its cell. Keep the cell advance and let GDI shape the Indic syllable.
+		constexpr unsigned indicConsonant = 1;
+		if (!hasTrail && conpty_unicode::Lookup(conpty_unicode::IndicConjunctRanges, codePoint) == indicConsonant)
+			return CharAttr2_GridAdvance;
+	}
+	if (width == 0)
+		return CharAttr2_Combining;
+	return width == 2 ? CharAttr2_DoubleSpaced : 0;
+}
+
+// Returns the number of lines copied to the requested viewport.
 UINT CRConData::GetConsoleData(wchar_t* rpChar, CharAttr* rpAttr, UINT anWidth, UINT anHeight,
 	wchar_t wSetChar, CharAttr lcaDef, CharAttr *lcaTable, CharAttr *lcaTableExt,
 	bool bFade, bool bExtendFonts)
@@ -220,6 +248,7 @@ UINT CRConData::GetConsoleData(wchar_t* rpChar, CharAttr* rpAttr, UINT anWidth, 
 	WORD     *pnSrc = pConAttr;
 
 	bool lbIsFar = mp_RCon->isFar();
+	const bool isConPty = mp_RCon->IsConPty();
 
 	// Т.к. есть блокировка (csData), то con.pConChar и con.pConAttr
 	// не должны меняться во время выполнения этой функции
@@ -420,22 +449,17 @@ UINT CRConData::GetConsoleData(wchar_t* rpChar, CharAttr* rpAttr, UINT anWidth, 
 				lca.nFontIndex = fnt_Underline;
 			}
 
-			switch (get_wcwidth(wwch))
-			{
-			case 0:
-				lca.Flags2 |= CharAttr2_Combining;
-				break;
-			case 2:
-				lca.Flags2 |= CharAttr2_DoubleSpaced;
-				break;
-			}
+			lca.Flags2 |= GetGlyphFlags(wwch, bPair, isConPty);
 
 			if (bPair)
 			{
 				lca.Flags2 |= CharAttr2_Surrogate;
 				CharAttr& lca2 = pcaDst[nX+1];
 				lca2 = lca;
-				lca2.Flags2 = (lca.Flags2 & ~(CharAttr2_Combining)) | CharAttr2_NonSpacing;
+				// Win32 writes the two UTF-16 units into separate cells. Keep
+				// both advances, including when GDI falls back to two glyphs.
+				if (!(lca.Flags2 & CharAttr2_GridAdvance))
+					lca2.Flags2 = (lca.Flags2 & ~CharAttr2_Combining) | CharAttr2_NonSpacing;
 				// advance +1 character
 				nX++; pnSrc++; pcolSrc++; pch++; iTail--;
 			}

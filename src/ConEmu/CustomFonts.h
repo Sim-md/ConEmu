@@ -102,7 +102,9 @@ struct CEDC
 	void SetTextColor(COLORREF color);
 	void SetBkColor(COLORREF color);
 	void SetBkMode( int iBkMode );
-	bool TextDraw(int X, int Y, UINT fuOptions, const RECT *lprc, LPCWSTR lpString, UINT cbCount, const INT *lpDx);
+	bool TextDraw(int X, int Y, UINT fuOptions, const RECT *lprc, LPCWSTR lpString, UINT cbCount, const INT *lpDx,
+		bool consoleGrid = false);
+	bool TextDrawUnattachedMark(const RECT& cell, const wchar_t* text, unsigned length);
 	bool TextDrawOem(int X, int Y, UINT fuOptions, const RECT *lprc, LPCSTR lpString, UINT cbCount, const INT *lpDx);
 	bool TextExtentPoint( LPCTSTR ch, int c, LPSIZE sz );
 private:

@@ -72,6 +72,7 @@ protected:
 public:
 	static bool Allocate(CRConDataGuard& data, CRealConsole* apRCon, size_t anMaxCells);
 	static bool Allocate(CRConDataGuard& data, CRealConsole* apRCon, wchar_t* apszBlock1, CharAttr* apcaBlock1, const CONSOLE_SCREEN_BUFFER_INFO& asbi, const COORD& acrSize);
+	static unsigned GetGlyphFlags(int codePoint, bool hasTrail, bool isConPty);
 
 public:
 	bool isValid(bool bCheckSizes, size_t anCellsRequired);

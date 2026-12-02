@@ -438,6 +438,11 @@ bool CVConLine::ParseLine(bool abForce, unsigned anTextWidth, unsigned anFontWid
 		unsigned j2 = j + (bPair ? 2 : 1);
 
 		const CharAttr attr = ConAttrLine[j];
+		const auto sameStyle = [&](unsigned index)
+		{
+			return ConAttrLine[index] == attr
+				&& !((ConAttrLine[index].Flags2 ^ attr.Flags2) & CharAttr2_InvisibleGlyph);
+		};
 
 		VConTextPart* p = TextParts+(PartsCount++);
 
@@ -451,7 +456,13 @@ bool CVConLine::ParseLine(bool abForce, unsigned anTextWidth, unsigned anFontWid
 
 		_ASSERTE(p->Flags == TRF_None);
 
-		if (dlgBorder)
+		if (attr.Flags2 & CharAttr2_InvisibleGlyph)
+		{
+			p->Flags = TRF_InvisibleGlyph;
+			if (dlgBorder)
+				p->Flags |= dlgBorder | TRF_SizeFixed;
+		}
+		else if (dlgBorder)
 		{
 			p->Flags = dlgBorder | TRF_SizeFixed
 				| (isCharBorderVertical(wc) ? TRF_TextPseudograph : TRF_None)
@@ -465,14 +476,15 @@ bool CVConLine::ParseLine(bool abForce, unsigned anTextWidth, unsigned anFontWid
 			// CJK Double-width space will be processed under isCharCJK
 			p->Flags = TRF_TextSpacing;
 			if (!bPair)
-			while ((j2 < TextWidth) && (ConAttrLine[j2] == attr) && isCharSpaceSingle(ConCharLine[j2]))
+			while ((j2 < TextWidth) && sameStyle(j2) && isCharSpaceSingle(ConCharLine[j2]))
 				j2++;
 		}
-		else if (isCharSeparate(wc))
+		else if (isCharSeparate(wc) && !(attr.Flags2 & CharAttr2_GridAdvance))
 		{
 			p->Flags = TRF_TextSeparate;
 			if (!bPair)
-			while ((j2 < TextWidth) && (ConAttrLine[j2] == attr) && isCharSeparate(ConCharLine[j2]))
+			while ((j2 < TextWidth) && sameStyle(j2) && isCharSeparate(ConCharLine[j2])
+				&& !(ConAttrLine[j2].Flags2 & CharAttr2_GridAdvance))
 				j2++;
 		}
 		// isCharProgress must be checked before isCharScroll!
@@ -482,7 +494,7 @@ bool CVConLine::ParseLine(bool abForce, unsigned anTextWidth, unsigned anFontWid
 				| ((bUseAlternativeFont && isCharAltFont(wc)) ? TRF_TextAlternative : TRF_None)
 				;
 			if (!bPair)
-			while ((j2 < TextWidth) && (ConAttrLine[j2] == attr) && isCharProgress(ConCharLine[j2]))
+			while ((j2 < TextWidth) && sameStyle(j2) && isCharProgress(ConCharLine[j2]))
 				j2++;
 		}
 		// isCharScroll has wider range than isCharProgress, and comes after it
@@ -492,7 +504,7 @@ bool CVConLine::ParseLine(bool abForce, unsigned anTextWidth, unsigned anFontWid
 				| ((bUseAlternativeFont && isCharAltFont(wc)) ? TRF_TextAlternative : TRF_None)
 				;
 			if (!bPair)
-			while ((j2 < TextWidth) && (ConAttrLine[j2] == attr) && isCharScroll(ConCharLine[j2]))
+			while ((j2 < TextWidth) && sameStyle(j2) && isCharScroll(ConCharLine[j2]))
 				j2++;
 		}
 		else if (bEnhanceGraphics && isCharTriangles(wc))
@@ -509,7 +521,7 @@ bool CVConLine::ParseLine(bool abForce, unsigned anTextWidth, unsigned anFontWid
 				p->Flags |= TRF_TextAlternative;
 				wchar_t wc2;
 				if (!bPair)
-				while ((j2 < TextWidth) && (ConAttrLine[j2] == attr)
+				while ((j2 < TextWidth) && sameStyle(j2)
 					&& isCharPseudographics((wc2=ConCharLine[j2]))
 					&& (!bEnhanceGraphics || !isCharScroll(wc2))
 					&& !isCharBorderVertical(wc2)
@@ -520,7 +532,7 @@ bool CVConLine::ParseLine(bool abForce, unsigned anTextWidth, unsigned anFontWid
 			{
 				wchar_t wc2;
 				if (!bPair)
-				while ((j2 < TextWidth) && (ConAttrLine[j2] == attr)
+				while ((j2 < TextWidth) && sameStyle(j2)
 					&& isCharPseudographics((wc2=ConCharLine[j2]))
 					&& (!bEnhanceGraphics || !isCharScroll(wc2))
 					&& !isCharBorderVertical(wc2)
@@ -537,7 +549,7 @@ bool CVConLine::ParseLine(bool abForce, unsigned anTextWidth, unsigned anFontWid
 				p->Flags |= TRF_TextAlternative;
 				wchar_t wc2;
 				if (!bPair)
-				while ((j2 < TextWidth) && (ConAttrLine[j2] == attr)
+				while ((j2 < TextWidth) && sameStyle(j2)
 					&& isCharCJK((wc2=ConCharLine[j2]))
 					&& isCharAltFont(wc2))
 					j2++;
@@ -545,7 +557,7 @@ bool CVConLine::ParseLine(bool abForce, unsigned anTextWidth, unsigned anFontWid
 			else
 			{
 				if (!bPair)
-				while ((j2 < TextWidth) && (ConAttrLine[j2] == attr) && isCharCJK(ConCharLine[j2]))
+				while ((j2 < TextWidth) && sameStyle(j2) && isCharCJK(ConCharLine[j2]))
 					j2++;
 			}
 		}
@@ -553,7 +565,7 @@ bool CVConLine::ParseLine(bool abForce, unsigned anTextWidth, unsigned anFontWid
 		{
 			p->Flags = TRF_TextAlternative;
 			if (!bPair)
-			while ((j2 < TextWidth) && (ConAttrLine[j2] == attr) && isCharScroll(ConCharLine[j2]))
+			while ((j2 < TextWidth) && sameStyle(j2) && isCharScroll(ConCharLine[j2]))
 				j2++;
 		}
 		else
@@ -563,9 +575,9 @@ bool CVConLine::ParseLine(bool abForce, unsigned anTextWidth, unsigned anFontWid
 			// That's more complicated as previous branches,
 			// we must break on all chars mentioned above
 			if (!bPair)
-			while ((j2 < TextWidth) && (ConAttrLine[j2] == attr)
+			while ((j2 < TextWidth) && sameStyle(j2)
 				&& !isCharSpaceSingle((wc2=ConCharLine[j2]))
-				&& !isCharSeparate(wc2)
+				&& (!isCharSeparate(wc2) || (ConAttrLine[j2].Flags2 & CharAttr2_GridAdvance))
 				&& !isCharProgress(wc2)
 				&& !isCharScroll(wc2)
 				&& !isCharPseudographics(wc2)

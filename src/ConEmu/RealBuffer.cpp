@@ -6193,6 +6193,7 @@ void CRealBuffer::GetConsoleData(wchar_t* pChar, CharAttr* pAttr, int nWidth, in
 	if ((m_Type == rbt_DumpScreen) || (m_Type == rbt_Alternative) || (m_Type == rbt_Selection) || (m_Type == rbt_Find))
 	{
 		bDataValid = true;
+		const bool isConPty = mp_RCon->IsConPty();
 		nXMax = std::min<int>(nWidth, dump.crSize.X);
 		int nFirstLine = con.m_sbi.srWindow.Top;
 		nYMax = std::min<int>(nHeight, (dump.crSize.Y - nFirstLine));
@@ -6205,46 +6206,31 @@ void CRealBuffer::GetConsoleData(wchar_t* pChar, CharAttr* pAttr, int nWidth, in
 
 			// Иначе детектор глючит
 			TODO("Избавиться от поля Flags. Вообще.");
-			int iTail = nXMax;
-			for (int i = 0; (i < nXMax) && (iTail-- > 0); i++)
+			constexpr unsigned glyphMask = CharAttr2_Combining | CharAttr2_GridAdvance
+				| CharAttr2_InvisibleGlyph | CharAttr2_DoubleSpaced;
+			for (int i = 0; i < nXMax; ++i)
 			{
 				pcaDst[i].Flags = 0;
-				bool bPair = (iTail > 0);
+				bool bPair = (i + 1 < nXMax);
 				int wwch = ucs32_from_wchar(pszDst + i, bPair);
 				_ASSERTE(wwch >= 0);
 
-				switch (get_wcwidth(wwch))
+				const auto glyphFlags = CRConData::GetGlyphFlags(wwch, bPair, isConPty);
+				pcaDst[i].Flags2 = (pcaDst[i].Flags2 & ~glyphMask) | glyphFlags;
+				if (bPair && (glyphFlags & CharAttr2_GridAdvance))
 				{
-				case 0:
-					pcaDst[i].Flags2 |= CharAttr2_Combining;
-					break;
-				case 2:
-					pcaDst[i].Flags2 |= CharAttr2_DoubleSpaced;
-					break;
+					pcaDst[i].Flags2 = (pcaDst[i].Flags2 & ~CharAttr2_NonSpacing) | CharAttr2_Surrogate;
+					++i;
+					pcaDst[i].Flags = 0;
+					pcaDst[i].Flags2 = (pcaDst[i].Flags2 & ~(glyphMask | CharAttr2_NonSpacing)) | glyphFlags;
 				}
 			}
 
 			if (nWidth > nXMax)
 			{
 				wmemset(pszDst+nXMax, wSetChar, nWidth-nXMax);
-				int iTail = nWidth;
-				for (int i = nXMax; (i < nWidth) && (iTail-- > 0); i++)
-				{
+				for (int i = nXMax; i < nWidth; ++i)
 					pcaDst[i] = lcaDef;
-					bool bPair = (iTail > 0);
-					int wwch = ucs32_from_wchar(pszDst + i, bPair);
-					_ASSERTE(wwch >= 0);
-
-					switch (get_wcwidth(wwch))
-					{
-					case 0:
-						pcaDst[i].Flags2 |= CharAttr2_Combining;
-						break;
-					case 2:
-						pcaDst[i].Flags2 |= CharAttr2_DoubleSpaced;
-						break;
-					}
-				}
 			}
 
 			pszDst += nWidth;

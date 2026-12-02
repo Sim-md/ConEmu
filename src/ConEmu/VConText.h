@@ -58,12 +58,13 @@ const TextPartFlags
 								   // especially with proportional fonts
 	TRF_TextTriangles    = 0x4000, // Lefward and Rightward triangles (used in some custom prompt layouts and status bars)
 	TRF_Cropped          = 0x8000, // Text part overruns allowed space and is not displayed at all
+	TRF_InvisibleGlyph   = 0x10000, // keep the cell advance and skip drawing
 
 	TRF_CompareMask = (
 		TRF_PosFixed|TRF_PosRecommended
 		|TRF_TextAlternative|TRF_TextPseudograph
 		|TRF_TextSeparate|TRF_TextProgress|TRF_TextScroll
-		|TRF_TextTriangles
+		|TRF_TextTriangles|TRF_InvisibleGlyph
 		|TRF_ExpandGraphics
 		|TRF_Cropped
 		),

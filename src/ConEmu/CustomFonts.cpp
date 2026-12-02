@@ -32,6 +32,7 @@ THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "Font.h"
 #include "FontPtr.h"
 #include "../common/MArray.h"
+#include <usp10.h>
 
 #ifdef _DEBUG
 	#define DEBUG_BDF_DRAW
@@ -728,7 +729,31 @@ static COLORREF FlipChannels(COLORREF c)
 	return (c >> 16) | (c & 0x00FF00) | ((c & 0xFF) << 16);
 }
 
-bool CEDC::TextDraw(int X, int Y, UINT fuOptions, const RECT *lprc, LPCWSTR lpString, UINT cbCount, const INT *lpDx)
+static bool DrawConsoleGridText(HDC dc, int x, int y, UINT flags, const RECT* rect, LPCWSTR text, int length, const INT* advance)
+{
+	static const auto usp = LoadLibraryExW(L"usp10.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
+	static const auto analyse = usp ? reinterpret_cast<decltype(&ScriptStringAnalyse)>(GetProcAddress(usp, "ScriptStringAnalyse")) : nullptr;
+	static const auto draw = usp ? reinterpret_cast<decltype(&ScriptStringOut)>(GetProcAddress(usp, "ScriptStringOut")) : nullptr;
+	static const auto release = usp ? reinterpret_cast<decltype(&ScriptStringFree)>(GetProcAddress(usp, "ScriptStringFree")) : nullptr;
+	if (!analyse || !draw || !release || length <= 0)
+		return false;
+
+	// Keep cells in logical order, as the Windows console does for complex scripts.
+	SCRIPT_STATE state{};
+	state.fOverrideDirection = TRUE;
+	SCRIPT_STRING_ANALYSIS analysis = nullptr;
+	const int glyphCapacity = length + length / 2 + 16;
+	if (FAILED(analyse(dc, text, length, glyphCapacity, -1, SSA_GLYPHS | SSA_FALLBACK, 0,
+		nullptr, &state, advance, nullptr, nullptr, &analysis)))
+		return false;
+
+	const HRESULT result = draw(analysis, x, y, flags, rect, 0, 0, FALSE);
+	release(&analysis);
+	return SUCCEEDED(result);
+}
+
+bool CEDC::TextDraw(int X, int Y, UINT fuOptions, const RECT *lprc, LPCWSTR lpString, UINT cbCount, const INT *lpDx,
+	bool consoleGrid)
 {
 	BOOL lbRc = FALSE;
 	CEFONT_TYPE iType = m_Font.IsSet() ? m_Font->iType : CEFONT_NONE;
@@ -738,6 +763,8 @@ bool CEDC::TextDraw(int X, int Y, UINT fuOptions, const RECT *lprc, LPCWSTR lpSt
 	case CEFONT_GDI:
 	case CEFONT_NONE:
 		{
+			if (consoleGrid && DrawConsoleGridText(hDC, X, Y, fuOptions, lprc, lpString, cbCount, lpDx))
+				return true;
 			lbRc = ::ExtTextOut(hDC, X, Y, fuOptions, lprc, lpString, cbCount, lpDx);
 			break;
 		}
@@ -787,6 +814,64 @@ bool CEDC::TextDraw(int X, int Y, UINT fuOptions, const RECT *lprc, LPCWSTR lpSt
 	}
 
 	return (lbRc != FALSE);
+}
+
+static bool DrawCenteredMark(HDC dc, const RECT& cell, wchar_t mark)
+{
+	// A combining glyph may have a negative bearing so that its ink lands
+	// in the preceding cell. Use its ink width when the selected font has it.
+	WORD glyph = 0xFFFF;
+	ABC abc{};
+	if (GetGlyphIndicesW(dc, &mark, 1, &glyph, GGI_MARK_NONEXISTING_GLYPHS) != 1
+		|| glyph == 0xFFFF || !GetCharABCWidthsI(dc, 0, 1, &glyph, &abc) || !abc.abcB)
+		return false;
+
+	const int spare = (cell.right - cell.left) - static_cast<int>(abc.abcB);
+	const int x = cell.left + (spare > 0 ? spare / 2 : 0) - abc.abcA;
+	const wchar_t index = static_cast<wchar_t>(glyph);
+	return ExtTextOutW(dc, x, cell.top, ETO_CLIPPED | ETO_GLYPH_INDEX, &cell, &index, 1, nullptr) != FALSE;
+}
+
+bool CEDC::TextDrawUnattachedMark(const RECT& cell, const wchar_t* text, unsigned length)
+{
+	if (m_Font.IsSet() && m_Font->iType == CEFONT_CUSTOM)
+		return TextDraw(cell.left, cell.top, ETO_CLIPPED, &cell, text, length, nullptr);
+
+	if (length == 1)
+	{
+		const wchar_t mark = text[0];
+		if (DrawCenteredMark(hDC, cell, mark))
+			return true;
+
+		// The normal font-linking path can drop isolated marks from these
+		// scripts. Try a Windows font that covers the script before shaping.
+		const wchar_t* family = (mark >= 0x3099 && mark <= 0x309A) ? L"MS Gothic"
+			: (mark >= 0x1CD0 && mark <= 0x1CFF) ? L"Nirmala UI" : nullptr;
+		LOGFONTW spec{};
+		if (family && GetObjectW(GetCurrentObject(hDC, OBJ_FONT), sizeof(spec), &spec) == sizeof(spec))
+		{
+			wcscpy_c(spec.lfFaceName, family);
+			spec.lfCharSet = DEFAULT_CHARSET;
+			spec.lfWidth = 0;
+			if (const HFONT fallback = CreateFontIndirectW(&spec))
+			{
+				const HGDIOBJ previous = SelectObject(hDC, fallback);
+				const bool drawn = previous && DrawCenteredMark(hDC, cell, mark);
+				if (previous)
+					SelectObject(hDC, previous);
+				DeleteObject(fallback);
+				if (drawn)
+					return true;
+			}
+		}
+	}
+
+	// A dotted circle gives the system's fallback font a base on which it
+	// can place the mark. The circle and the mark use the same console cells.
+	_ASSERTE(length == 1 || length == 2);
+	const wchar_t sample[] = {L'\u25CC', text[0], length == 2 ? text[1] : L'\0'};
+	const int advance[] = {cell.right - cell.left, 0, 0};
+	return TextDraw(cell.left, cell.top, ETO_CLIPPED, &cell, sample, length + 1, advance, true);
 }
 
 bool CEDC::TextDrawOem(int X, int Y, UINT fuOptions, const RECT *lprc, LPCSTR lpString, UINT cbCount, const INT *lpDx)

@@ -74,6 +74,8 @@ FEFF    ZERO WIDTH NO-BREAK SPACE
 #include "OptionsClass.h"
 #include "RealConsole.h"
 #include "../common/ConPtyGraphemeDraw.h"
+#include "../common/UnicodeGrapheme.h"
+#include "../common/wcchars.h"
 #include "ScreenDump.h"
 #include "SetPgInfo.h"
 #include "TabBar.h"
@@ -1234,6 +1236,10 @@ WORD CVirtualConsole::CharWidth(wchar_t ch, const CharAttr& attr)
 	else if (attr.Flags2 & CharAttr2_DoubleSpaced)
 	{
 		return MakeUShort(2 * m_Sizes.nFontWidth);
+	}
+	else if (attr.Flags2 & CharAttr2_GridAdvance)
+	{
+		return MakeUShort(m_Sizes.nFontWidth);
 	}
 	else if (gpSet->isEnhanceGraphics && isCharProgress(ch))
 	{
@@ -2722,6 +2728,48 @@ bool CVirtualConsole::UpdatePrepare(HDC *ahDc, MSectionLock *pSDC, MSectionLock 
 }
 
 
+static void FindUnattachedMarks(const wchar_t* text, const CharAttr* attrs, unsigned width,
+	std::vector<unsigned char>& isolated)
+{
+	isolated.clear();
+	bool hasBase = false;
+	for (unsigned first = 0; first < width;)
+	{
+		bool pair = first + 1 < width;
+		const auto cp = ucs32_from_wchar(text + first, pair);
+		const unsigned units = pair ? 2 : 1;
+		const unsigned index = first;
+		first += units;
+
+		const auto flags = attrs[index].Flags2;
+		const auto property = conpty_unicode::GraphemeProperty(cp);
+		if ((flags & CharAttr2_GridAdvance) && conpty_unicode::Lookup(conpty_unicode::ConsoleMarkRanges, cp))
+		{
+			if (!hasBase && !(flags & CharAttr2_InvisibleGlyph))
+			{
+				if (isolated.empty())
+					isolated.resize(width);
+				isolated[index] = static_cast<unsigned char>(units);
+			}
+			continue;
+		}
+
+		// Extenders can modify a preceding base, but do not supply one.
+		if (property == conpty_unicode::Extend || property == conpty_unicode::ZWJ
+			|| property == conpty_unicode::SpacingMark)
+			continue;
+
+		// Spaces, controls and opening delimiters separate lists of marks from
+		// the preceding text. Keep symbols such as digits and emoji as bases.
+		hasBase = property != conpty_unicode::Control && property != conpty_unicode::CR
+			&& property != conpty_unicode::LF && property != conpty_unicode::Prepend
+			&& !isCharSpace(cp) && cp != 0x1680 && cp != 0x202F
+			&& cp != L'"' && cp != L'\'' && cp != L'`'
+			&& cp != L'(' && cp != L'[' && cp != L'{'
+			&& cp != 0x2018 && cp != 0x201C && cp != 0x00AB;
+	}
+}
+
 void CVirtualConsole::UpdateText()
 {
 	_ASSERTE((HDC)m_DC!=nullptr);
@@ -2769,6 +2817,8 @@ void CVirtualConsole::UpdateText()
 	lp.SetDialogs(mn_DialogsCount, mrc_Dialogs, mn_DialogFlags, mn_DialogAllFlags, mrc_UCharMap);
 
 	bool bFixFrameCoord = mp_RCon->isFar();
+	const bool classicEditor = bFixFrameCoord && !isFilePanel && !mp_RCon->IsConPty();
+	std::vector<unsigned char> isolatedMarks;
 
 	_ASSERTE(((m_Sizes.TextWidth * m_Sizes.nFontWidth) >= m_Sizes.Width));
 
@@ -2845,6 +2895,16 @@ void CVirtualConsole::UpdateText()
 			continue;
 		}
 
+		// A classic Far text grid already contains the advances GDI needs to
+		// shape marks together with their neighbouring glyphs.
+		const bool hasGridMarks = classicEditor
+			&& std::any_of(ConAttrLine, ConAttrLine + m_Sizes.TextWidth,
+				[](const CharAttr& attr) { return (attr.Flags2 & CharAttr2_GridAdvance) != 0; });
+		const bool useCellAdvances = hasGridMarks && !bFontProportional;
+		if (hasGridMarks)
+			FindUnattachedMarks(ConCharLine, ConAttrLine, m_Sizes.TextWidth, isolatedMarks);
+		else
+			isolatedMarks.clear();
 		// Calculate proper widths for proportional fonts
 		//TODO: Evaluate width for monospace fonts too! Linked fonts may be used for some char ranges!
 		//if (bFontProportional)
@@ -2855,6 +2915,12 @@ void CVirtualConsole::UpdateText()
 			unsigned nChWidthAndHalf = nChWidth * 8 / 6;
 			while (lp.GetNextPart(partIndex, part, nextPart))
 			{
+				if (useCellAdvances)
+				{
+					std::fill_n(part->CharWidth, part->Length, nChWidth);
+					std::fill_n(part->CharFlags, part->Length, TCF_WidthNormal);
+					continue;
+				}
 				TextCharType *pcf = part->CharFlags;
 				unsigned cw, *pcw = part->CharWidth;
 				bool bDoubled;
@@ -2972,6 +3038,9 @@ void CVirtualConsole::UpdateText()
 				rect.right = part->PositionX + part->TotalWidth;
 			rect.bottom = rect.top + m_Sizes.nFontHeight;
 
+			if (part->Flags & TRF_InvisibleGlyph)
+				continue; // The background and advance were handled above.
+
 			UINT nFlags = ETO_CLIPPED;
 
 			//TODO: ETO_GLYPH_INDEX, GetCharacterPlacement
@@ -3014,6 +3083,36 @@ void CVirtualConsole::UpdateText()
 				FillRgn((HDC)m_DC, hrgn, hbrFore);
 				DeleteObject(hrgn);
 			}
+			else if (!isolatedMarks.empty()
+				&& std::any_of(isolatedMarks.begin() + part->Index,
+					isolatedMarks.begin() + part->Index + part->Length,
+					[](unsigned char mark) { return mark != 0; }))
+			{
+				RECT piece = rect;
+				for (unsigned first = 0; first < part->Length;)
+				{
+					const unsigned markUnits = isolatedMarks[part->Index + first];
+					unsigned end = std::min(part->Length, first + std::max(1u, markUnits));
+					if (!markUnits)
+					{
+						while (end < part->Length && !isolatedMarks[part->Index + end])
+							++end;
+					}
+					piece.right = markUnits || end < part->Length
+						? std::min(rect.right, static_cast<LONG>(ConCharXLine[part->Index + end - 1])) : rect.right;
+					if (piece.left < piece.right)
+					{
+						const auto* text = ConCharLine + part->Index + first;
+						if (markUnits)
+							m_DC.TextDrawUnattachedMark(piece, text, end - first);
+						else
+							m_DC.TextDraw(piece.left, piece.top, nFlags, &piece, text,
+								end - first, reinterpret_cast<const int*>(part->CharWidth + first), useCellAdvances);
+					}
+					piece.left = piece.right;
+					first = end;
+				}
+			}
 			else if ((pszDrawLine == tmpOemWide) && (charSet == OEM_CHARSET))
 			{
 				LPCSTR pszDrawOem = tmpOem + (part->Chars - tmpOemWide);
@@ -3023,7 +3122,7 @@ void CVirtualConsole::UpdateText()
 			else
 			{
 				m_DC.TextDraw(rect.left, rect.top, nFlags, &rect,
-					part->Chars, part->Length, (int*)part->CharWidth/*lpDX*/);
+					part->Chars, part->Length, (int*)part->CharWidth/*lpDX*/, useCellAdvances);
 			}
 		}
 
