@@ -832,14 +832,14 @@ EXSTYLE WS_EX_CONTROLPARENT
 FONT 8, "MS Shell Dlg", 0, 0, 0x1
 BEGIN
     GROUPBOX        "Shell activity",gbActivityLog,4,1,375,238
-    CONTROL         "&Disabled",rbActivityDisabled,"Button",BS_AUTORADIOBUTTON,9,14,49,8
-    CONTROL         "&Exec",rbActivityProcess,"Button",BS_AUTORADIOBUTTON,62,14,38,8
-    CONTROL         "&Input",rbActivityInput,"Button",BS_AUTORADIOBUTTON,102,14,36,8
-    CONTROL         "Comm",rbActivityComm,"Button",BS_AUTORADIOBUTTON,141,14,34,8
-    CONTROL         "S&hell",rbActivityShell,"Button",BS_AUTORADIOBUTTON,177,14,73,8
-    PUSHBUTTON      "&Reset",cbActivityReset,254,10,56,14
-    PUSHBUTTON      "Save &as...",cbActivitySaveAs,313,10,63,14
-    CONTROL         "List1",lbActivityLog,"SysListView32",LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_ALIGNLEFT | LVS_NOSORTHEADER | WS_BORDER | WS_TABSTOP,8,28,368,135
+    CONTROL         "&Disabled",rbActivityDisabled,"Button",BS_AUTORADIOBUTTON,9,14,62,10
+    CONTROL         "&Exec",rbActivityProcess,"Button",BS_AUTORADIOBUTTON,75,14,59,10
+    CONTROL         "&Input",rbActivityInput,"Button",BS_AUTORADIOBUTTON,138,14,51,10
+    CONTROL         "Comm",rbActivityComm,"Button",BS_AUTORADIOBUTTON,193,14,51,10
+    CONTROL         "S&hell",rbActivityShell,"Button",BS_AUTORADIOBUTTON,248,14,126,10
+    PUSHBUTTON      "&Reset",cbActivityReset,230,27,56,14
+    PUSHBUTTON      "Save &as...",cbActivitySaveAs,290,27,86,14
+    CONTROL         "List1",lbActivityLog,"SysListView32",LVS_REPORT | LVS_SINGLESEL | LVS_SHOWSELALWAYS | LVS_ALIGNLEFT | LVS_NOSORTHEADER | WS_BORDER | WS_TABSTOP,8,44,368,119
     EDITTEXT        ebActivityApp,8,166,368,14,ES_AUTOHSCROLL | ES_READONLY
     EDITTEXT        ebActivityParm,8,182,368,53,ES_MULTILINE | ES_AUTOVSCROLL | ES_READONLY | WS_VSCROLL
 END
@@ -1083,70 +1083,70 @@ STYLE DS_SETFONT | DS_FIXEDSYS | DS_CONTROL | WS_CHILD
 EXSTYLE WS_EX_CONTROLPARENT
 FONT 8, "MS Shell Dlg", 0, 0, 0x1
 BEGIN
-    GROUPBOX        "Far Panel Views",gbFarPanelViews,4,1,375,212
-    GROUPBOX        "Thumbnails mode",gbFarThumbnails,9,12,308,49
-    RTEXT           "Label font:",stThumbsFontName,12,27,40,8
-    COMBOBOX        tThumbsFontName,57,25,116,76,CBS_DROPDOWN | CBS_OWNERDRAWFIXED | CBS_HASSTRINGS | WS_VSCROLL | WS_TABSTOP
-    CTEXT           "x",IDC_STATIC,176,27,8,8
-    COMBOBOX        tThumbsFontSize,186,25,25,66,CBS_DROPDOWN | WS_VSCROLL | WS_TABSTOP
-    RTEXT           "Image size:",stThumbsImgSize,12,44,40,8
-    EDITTEXT        tThumbsImgSize,57,42,24,12,ES_AUTOHSCROLL
-    RTEXT           "Vert.pad:",stThumbsSpacing,86,44,32,8
-    EDITTEXT        tThumbsSpacing,120,42,24,12,ES_AUTOHSCROLL
-    RTEXT           "Horz.pad:",stThumbsPadding,148,44,35,8
-    EDITTEXT        tThumbsPadding,186,42,24,12,ES_AUTOHSCROLL
-    RTEXT           "X1:",IDC_STATIC,224,27,14,8
-    EDITTEXT        tThumbsX1,241,25,24,12,ES_AUTOHSCROLL
-    RTEXT           "Y1:",IDC_STATIC,269,27,14,8
-    EDITTEXT        tThumbsY1,286,25,24,12,ES_AUTOHSCROLL
-    RTEXT           "X2:",IDC_STATIC,224,44,14,8
-    EDITTEXT        tThumbsX2,241,42,24,12,ES_AUTOHSCROLL
-    RTEXT           "Y2:",IDC_STATIC,269,44,14,8
-    EDITTEXT        tThumbsY2,286,42,24,12,ES_AUTOHSCROLL
-    GROUPBOX        "Tiles mode",gbFarTiles,9,65,308,49
-    RTEXT           "Label font:",stTilesFontName,11,80,40,8
-    COMBOBOX        tTilesFontName,57,78,116,76,CBS_DROPDOWN | CBS_OWNERDRAWFIXED | CBS_HASSTRINGS | WS_VSCROLL | WS_TABSTOP
-    CTEXT           "x",IDC_STATIC,175,80,8,8
-    COMBOBOX        tTilesFontSize,185,78,25,66,CBS_DROPDOWN | WS_VSCROLL | WS_TABSTOP
-    RTEXT           "Image size:",stTilesImgSize,11,96,40,8
-    EDITTEXT        tTilesImgSize,57,94,24,12,ES_AUTOHSCROLL
-    RTEXT           "Left pad:",stTilesSpacing,86,96,32,8
-    EDITTEXT        tTilesSpacing,120,94,24,12,ES_AUTOHSCROLL
-    RTEXT           "Right pad:",stTilesPadding,148,96,35,8
-    EDITTEXT        tTilesPadding,185,94,24,12,ES_AUTOHSCROLL
-    RTEXT           "X1:",IDC_STATIC,224,80,14,8
-    EDITTEXT        tTilesX1,241,78,24,12,ES_AUTOHSCROLL
-    RTEXT           "Y1:",IDC_STATIC,269,80,14,8
-    EDITTEXT        tTilesY1,285,78,24,12,ES_AUTOHSCROLL
-    RTEXT           "X2:",IDC_STATIC,224,96,14,8
-    EDITTEXT        tTilesX2,241,94,24,12,ES_AUTOHSCROLL
-    RTEXT           "Y2:",IDC_STATIC,269,96,14,8
-    EDITTEXT        tTilesY2,285,94,24,12,ES_AUTOHSCROLL
-    CONTROL         "Load previews for files",cbThumbLoadFiles,"Button",BS_AUTO3STATE | WS_TABSTOP,9,120,88,10
+    GROUPBOX        "Far Panel Views",gbFarPanelViews,4,1,375,238
+    GROUPBOX        "Thumbnails mode",gbFarThumbnails,9,12,365,58
+    RTEXT           "Label font:",stThumbsFontName,14,24,92,8
+    COMBOBOX        tThumbsFontName,111,22,205,76,CBS_DROPDOWN | CBS_OWNERDRAWFIXED | CBS_HASSTRINGS | WS_VSCROLL | WS_TABSTOP
+    CTEXT           "x",IDC_STATIC,321,24,8,8
+    COMBOBOX        tThumbsFontSize,333,22,35,66,CBS_DROPDOWN | WS_VSCROLL | WS_TABSTOP
+    RTEXT           "Image size:",stThumbsImgSize,14,40,92,8
+    EDITTEXT        tThumbsImgSize,111,38,28,12,ES_AUTOHSCROLL
+    RTEXT           "Vert.pad:",stThumbsSpacing,143,40,74,8
+    EDITTEXT        tThumbsSpacing,220,38,33,12,ES_AUTOHSCROLL
+    RTEXT           "Horz.pad:",stThumbsPadding,257,40,74,8
+    EDITTEXT        tThumbsPadding,335,38,33,12,ES_AUTOHSCROLL
+    RTEXT           "X1:",IDC_STATIC,105,56,16,8
+    EDITTEXT        tThumbsX1,125,54,34,12,ES_AUTOHSCROLL
+    RTEXT           "Y1:",IDC_STATIC,164,56,16,8
+    EDITTEXT        tThumbsY1,184,54,34,12,ES_AUTOHSCROLL
+    RTEXT           "X2:",IDC_STATIC,254,56,16,8
+    EDITTEXT        tThumbsX2,274,54,34,12,ES_AUTOHSCROLL
+    RTEXT           "Y2:",IDC_STATIC,313,56,16,8
+    EDITTEXT        tThumbsY2,333,54,34,12,ES_AUTOHSCROLL
+    GROUPBOX        "Tiles mode",gbFarTiles,9,74,365,58
+    RTEXT           "Label font:",stTilesFontName,14,86,92,8
+    COMBOBOX        tTilesFontName,111,84,205,76,CBS_DROPDOWN | CBS_OWNERDRAWFIXED | CBS_HASSTRINGS | WS_VSCROLL | WS_TABSTOP
+    CTEXT           "x",IDC_STATIC,321,86,8,8
+    COMBOBOX        tTilesFontSize,333,84,35,66,CBS_DROPDOWN | WS_VSCROLL | WS_TABSTOP
+    RTEXT           "Image size:",stTilesImgSize,14,102,92,8
+    EDITTEXT        tTilesImgSize,111,100,28,12,ES_AUTOHSCROLL
+    RTEXT           "Left pad:",stTilesSpacing,143,102,74,8
+    EDITTEXT        tTilesSpacing,220,100,33,12,ES_AUTOHSCROLL
+    RTEXT           "Right pad:",stTilesPadding,257,102,74,8
+    EDITTEXT        tTilesPadding,335,100,33,12,ES_AUTOHSCROLL
+    RTEXT           "X1:",IDC_STATIC,105,118,16,8
+    EDITTEXT        tTilesX1,125,116,34,12,ES_AUTOHSCROLL
+    RTEXT           "Y1:",IDC_STATIC,164,118,16,8
+    EDITTEXT        tTilesY1,184,116,34,12,ES_AUTOHSCROLL
+    RTEXT           "X2:",IDC_STATIC,254,118,16,8
+    EDITTEXT        tTilesX2,274,116,34,12,ES_AUTOHSCROLL
+    RTEXT           "Y2:",IDC_STATIC,313,118,16,8
+    EDITTEXT        tTilesY2,333,116,34,12,ES_AUTOHSCROLL
+    CONTROL         "Load previews for files",cbThumbLoadFiles,"Button",BS_AUTO3STATE | WS_TABSTOP,9,139,181,10
     CONTROL         "Load previews in subfolders",cbThumbLoadFolders,"Button",BS_AUTOCHECKBOX | NOT WS_VISIBLE | WS_DISABLED | WS_TABSTOP,102,120,107,10
-    RTEXT           "Loading timeout (sec.):",stThumbLoadingTimeout,212,120,77,8
-    EDITTEXT        tThumbLoadingTimeout,292,118,24,12,ES_AUTOHSCROLL
-    LTEXT           "Max. zoom:",stThumbMaxZoom,9,135,40,8
-    COMBOBOX        tThumbMaxZoom,52,133,44,30,CBS_DROPDOWNLIST | CBS_SORT | WS_VSCROLL | WS_TABSTOP
+    RTEXT           "Loading timeout (sec.):",stThumbLoadingTimeout,195,140,136,8
+    EDITTEXT        tThumbLoadingTimeout,335,138,33,12,ES_AUTOHSCROLL
+    RTEXT           "Max. zoom:",stThumbMaxZoom,9,155,74,8
+    COMBOBOX        tThumbMaxZoom,87,153,55,30,CBS_DROPDOWNLIST | CBS_SORT | WS_VSCROLL | WS_TABSTOP
     CONTROL         "Use PicView2 for previews",cbThumbUsePicView2,"Button",BS_AUTOCHECKBOX | NOT WS_VISIBLE | WS_DISABLED | WS_TABSTOP,102,134,107,10
-    GROUPBOX        "Preview background",gbFarPreviewBg,9,148,101,45
-    CONTROL         "Color index",rbThumbBackColorIdx,"Button",BS_AUTORADIOBUTTON,15,161,55,10
-    CONTROL         "RGB",rbThumbBackColorRGB,"Button",BS_AUTORADIOBUTTON,15,178,27,10
-    COMBOBOX        lbThumbBackColorIdx,74,159,32,30,CBS_DROPDOWNLIST | CBS_SORT | WS_VSCROLL | WS_TABSTOP
-    LTEXT           "",c32,93,176,12,12,SS_NOTIFY | SS_SUNKEN
-    EDITTEXT        tc32,45,176,45,12,ES_AUTOHSCROLL | NOT WS_BORDER,WS_EX_STATICEDGE
-    GROUPBOX        "",IDC_STATIC,113,148,100,45
-    CONTROL         "Color index",rbThumbPreviewBoxColorIdx,"Button",BS_AUTORADIOBUTTON,119,161,55,10
-    CONTROL         "RGB",rbThumbPreviewBoxColorRGB,"Button",BS_AUTORADIOBUTTON,119,178,27,10
-    COMBOBOX        lbThumbPreviewBoxColorIdx,175,159,32,30,CBS_DROPDOWNLIST | CBS_SORT | WS_VSCROLL | WS_TABSTOP
-    LTEXT           "",c33,196,176,12,12,SS_NOTIFY | SS_SUNKEN
-    EDITTEXT        tc33,148,176,45,12,ES_AUTOHSCROLL | NOT WS_BORDER,WS_EX_STATICEDGE
-    GROUPBOX        "",IDC_STATIC,216,148,102,45
-    CONTROL         "Color index",rbThumbSelectionBoxColorIdx,"Button",BS_AUTORADIOBUTTON,221,161,55,10
-    CONTROL         "RGB",rbThumbSelectionBoxColorRGB,"Button",BS_AUTORADIOBUTTON,221,178,28,10
-    COMBOBOX        lbThumbSelectionBoxColorIdx,280,159,32,30,CBS_DROPDOWNLIST | CBS_SORT | WS_VSCROLL | WS_TABSTOP
-    LTEXT           "",c34,300,176,12,12,SS_NOTIFY | SS_SUNKEN
-    EDITTEXT        tc34,252,176,45,12,ES_AUTOHSCROLL | NOT WS_BORDER,WS_EX_STATICEDGE
+    GROUPBOX        "Preview background",gbFarPreviewBg,9,172,119,47
+    CONTROL         "Color index",rbThumbBackColorIdx,"Button",BS_AUTORADIOBUTTON,14,185,74,10
+    CONTROL         "RGB",rbThumbBackColorRGB,"Button",BS_AUTORADIOBUTTON,14,202,34,10
+    COMBOBOX        lbThumbBackColorIdx,91,183,31,30,CBS_DROPDOWNLIST | CBS_SORT | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "",c32,108,201,14,12,SS_NOTIFY | SS_SUNKEN
+    EDITTEXT        tc32,52,201,52,12,ES_AUTOHSCROLL | NOT WS_BORDER,WS_EX_STATICEDGE
+    GROUPBOX        "",IDC_STATIC,132,172,119,47
+    CONTROL         "Color index",rbThumbPreviewBoxColorIdx,"Button",BS_AUTORADIOBUTTON,137,185,74,10
+    CONTROL         "RGB",rbThumbPreviewBoxColorRGB,"Button",BS_AUTORADIOBUTTON,137,202,34,10
+    COMBOBOX        lbThumbPreviewBoxColorIdx,214,183,31,30,CBS_DROPDOWNLIST | CBS_SORT | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "",c33,231,201,14,12,SS_NOTIFY | SS_SUNKEN
+    EDITTEXT        tc33,175,201,52,12,ES_AUTOHSCROLL | NOT WS_BORDER,WS_EX_STATICEDGE
+    GROUPBOX        "",IDC_STATIC,255,172,119,47
+    CONTROL         "Color index",rbThumbSelectionBoxColorIdx,"Button",BS_AUTORADIOBUTTON,260,185,74,10
+    CONTROL         "RGB",rbThumbSelectionBoxColorRGB,"Button",BS_AUTORADIOBUTTON,260,202,34,10
+    COMBOBOX        lbThumbSelectionBoxColorIdx,337,183,31,30,CBS_DROPDOWNLIST | CBS_SORT | WS_VSCROLL | WS_TABSTOP
+    LTEXT           "",c34,354,201,14,12,SS_NOTIFY | SS_SUNKEN
+    EDITTEXT        tc34,298,201,52,12,ES_AUTOHSCROLL | NOT WS_BORDER,WS_EX_STATICEDGE
     GROUPBOX        "Store preview cache",IDC_STATIC,8,246,310,46,NOT WS_VISIBLE | WS_DISABLED
     CONTROL         "No cache",rbThumbCacheDisabled,"Button",BS_AUTORADIOBUTTON | NOT WS_VISIBLE | WS_DISABLED,14,259,45,10
     CONTROL         "plugin folder",rbThumbCachePluginFolder,"Button",BS_AUTORADIOBUTTON | NOT WS_VISIBLE | WS_DISABLED,68,259,57,10
@@ -1156,10 +1156,10 @@ BEGIN
     EDITTEXT        tThumbCacheFolder,14,274,298,12,ES_AUTOHSCROLL | ES_READONLY | NOT WS_VISIBLE | WS_DISABLED
     EDITTEXT        tThumbSupportedExtensions,88,234,228,12,ES_AUTOHSCROLL | NOT WS_VISIBLE | WS_DISABLED
     LTEXT           "Supported extensions:",IDC_STATIC,8,236,78,8,NOT WS_VISIBLE | WS_DISABLED
-    CONTROL         "Preview frame",cbThumbPreviewBox,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,118,147,91,10
-    CONTROL         "Current item frame",cbThumbSelectionBox,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,221,147,77,10
-    PUSHBUTTON      "&Apply",bApplyViewSettings,9,197,59,12
-    CONTROL         "Restore on Far startup",cbThumbRestoreOnStartup,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,214,134,158,10
+    CONTROL         "Preview frame",cbThumbPreviewBox,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,137,171,108,10
+    CONTROL         "Current item frame",cbThumbSelectionBox,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,260,171,108,10
+    PUSHBUTTON      "&Apply",bApplyViewSettings,9,223,59,12
+    CONTROL         "Restore on Far startup",cbThumbRestoreOnStartup,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,195,154,178,10
 END
 
 IDD_MORE_CONFONT DIALOGEX 0, 0, 236, 156

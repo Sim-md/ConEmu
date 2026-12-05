@@ -47,6 +47,8 @@ public:
 public:
 	// Methods
 	virtual LRESULT OnInitDialog(HWND hDlg, bool abInitial) override;
+	void OnPostLocalize(HWND hDlg) override;
+	void ProcessDpiChange(const CDpiForDialog* apDpi) override;
 
 	LRESULT OnActivityLogNotify(WPARAM wParam, LPARAM lParam);
 	void OnSaveActivityLogFile();

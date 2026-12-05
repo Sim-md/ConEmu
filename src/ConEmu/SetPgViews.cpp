@@ -124,6 +124,68 @@ LRESULT CSetPgViews::OnInitDialog(HWND hDlg, bool abInitial)
 	return 0;
 }
 
+void CSetPgViews::OnPostLocalize(HWND hDlg)
+{
+	constexpr struct
+	{
+		int radio, combo, rgbEdit, swatch;
+	} groups[] = {
+		{rbThumbBackColorIdx, lbThumbBackColorIdx, tc32, c32},
+		{rbThumbPreviewBoxColorIdx, lbThumbPreviewBoxColorIdx, tc33, c33},
+		{rbThumbSelectionBoxColorIdx, lbThumbSelectionBoxColorIdx, tc34, c34},
+	};
+
+	const HDC dc = GetDC(hDlg);
+	if (!dc)
+		return;
+	const HWND firstRadio = GetDlgItem(hDlg, groups[0].radio);
+	const HFONT font = reinterpret_cast<HFONT>(SendMessage(firstRadio, WM_GETFONT, 0, 0));
+	const HGDIOBJ previousFont = font ? SelectObject(dc, font) : nullptr;
+	TEXTMETRIC metrics{};
+	GetTextMetrics(dc, &metrics);
+	LONG labelWidth = 0;
+	for (const auto& group : groups)
+	{
+		const auto caption = GetDlgItemTextPtr(hDlg, group.radio);
+		RECT textRect{};
+		DrawText(dc, caption.c_str(), -1, &textRect, DT_CALCRECT | DT_SINGLELINE | DT_HIDEPREFIX);
+		labelWidth = (std::max)(labelWidth, textRect.right);
+	}
+	if (previousFont)
+		SelectObject(dc, previousFont);
+	ReleaseDC(hDlg, dc);
+
+	const LONG gap = gpSetCls->EvalSize(5, esf_Horizontal | esf_CanUseDpi);
+	const LONG radioWidth = labelWidth + (std::max)(13L, metrics.tmHeight) + 10 + 3 * gap / 2;
+	constexpr UINT flags = SWP_NOZORDER | SWP_NOACTIVATE;
+	for (const auto& group : groups)
+	{
+		const HWND radio = GetDlgItem(hDlg, group.radio);
+		const HWND combo = GetDlgItem(hDlg, group.combo);
+		RECT radioRect{}, comboRect{}, rgbRect{}, swatchRect{};
+		GetWindowRect(radio, &radioRect);
+		GetWindowRect(combo, &comboRect);
+		GetWindowRect(GetDlgItem(hDlg, group.rgbEdit), &rgbRect);
+		GetWindowRect(GetDlgItem(hDlg, group.swatch), &swatchRect);
+		const LONG comboWidth = RectWidth(comboRect);
+		const LONG preferredLeft = rgbRect.right - comboWidth;
+		const LONG minimumLeft = radioRect.left + radioWidth + gap;
+		const LONG comboLeft = minimumLeft <= preferredLeft ? preferredLeft : swatchRect.right - comboWidth;
+		const LONG width = (std::min)(radioWidth, comboLeft - radioRect.left - gap);
+		POINT comboPos{comboLeft, comboRect.top};
+		MapWindowPoints(nullptr, hDlg, &comboPos, 1);
+		SetWindowPos(radio, nullptr, 0, 0, width, RectHeight(radioRect), flags | SWP_NOMOVE);
+		SetWindowPos(combo, nullptr, comboPos.x, comboPos.y, 0, 0, flags | SWP_NOSIZE);
+	}
+}
+
+void CSetPgViews::ProcessDpiChange(const CDpiForDialog* apDpi)
+{
+	CSetPgBase::ProcessDpiChange(apDpi);
+	if (mh_Dlg)
+		OnPostLocalize(mh_Dlg);
+}
+
 INT_PTR CSetPgViews::OnComboBox(HWND hDlg, WORD nCtrlId, WORD code)
 {
 	switch (code)

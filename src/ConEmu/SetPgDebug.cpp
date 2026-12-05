@@ -70,6 +70,84 @@ LRESULT CSetPgDebug::OnInitDialog(HWND hDlg, bool abInitial)
 	return 0;
 }
 
+void CSetPgDebug::OnPostLocalize(HWND hDlg)
+{
+	const int radioIds[] = {rbActivityDisabled, rbActivityProcess, rbActivityInput, rbActivityComm, rbActivityShell};
+	const auto list = GetDlgItem(hDlg, lbActivityLog);
+	const auto firstRadio = GetDlgItem(hDlg, radioIds[0]);
+	const auto reset = GetDlgItem(hDlg, cbActivityReset);
+	const auto save = GetDlgItem(hDlg, cbActivitySaveAs);
+	const auto controlRect = [hDlg](HWND control)
+	{
+		RECT rect{};
+		GetWindowRect(control, &rect);
+		MapWindowPoints(nullptr, hDlg, reinterpret_cast<LPPOINT>(&rect), 2);
+		return rect;
+	};
+
+	const RECT listRect = controlRect(list);
+	const RECT radioRect = controlRect(firstRadio);
+	const int radioHeight = RectHeight(radioRect);
+	const int buttonHeight = RectHeight(controlRect(reset));
+	const int gap = gpSetCls->EvalSize(5, esf_Horizontal | esf_CanUseDpi);
+	const int rowGap = gpSetCls->EvalSize(5, esf_Vertical | esf_CanUseDpi);
+	const int groupGap = gap * 2;
+
+	const HDC dc = GetDC(hDlg);
+	if (!dc)
+		return;
+	const HFONT font = reinterpret_cast<HFONT>(SendMessage(firstRadio, WM_GETFONT, 0, 0));
+	const HGDIOBJ previousFont = font ? SelectObject(dc, font) : nullptr;
+	const auto textWidth = [hDlg, dc](int id)
+	{
+		const auto caption = GetDlgItemTextPtr(hDlg, id);
+		RECT textRect{};
+		DrawText(dc, caption.c_str(), -1, &textRect, DT_CALCRECT | DT_SINGLELINE | DT_HIDEPREFIX);
+		return textRect.right;
+	};
+	TEXTMETRIC metrics{};
+	GetTextMetrics(dc, &metrics);
+	// Leave room for the native radio indicator and for the dark theme's focus margins.
+	const int radioPadding = (std::max)(13L, metrics.tmHeight) + 10 + gap * 2;
+	const int buttonPadding = gpSetCls->EvalSize(18, esf_Horizontal | esf_CanUseDpi);
+	const int minButtonWidth = gpSetCls->EvalSize(40, esf_Horizontal | esf_CanUseDpi);
+	int radioWidths[countof(radioIds)]{};
+	int radioEnd = radioRect.left;
+	for (size_t i = 0; i < countof(radioIds); ++i)
+	{
+		radioWidths[i] = textWidth(radioIds[i]) + radioPadding;
+		radioEnd += radioWidths[i] + gap;
+	}
+	const int resetWidth = (std::max)(minButtonWidth, static_cast<int>(textWidth(cbActivityReset)) + buttonPadding);
+	const int saveWidth = (std::max)(minButtonWidth, static_cast<int>(textWidth(cbActivitySaveAs)) + buttonPadding);
+	if (previousFont)
+		SelectObject(dc, previousFont);
+	ReleaseDC(hDlg, dc);
+
+	const int saveX = listRect.right - saveWidth;
+	const int resetX = saveX - gap - resetWidth;
+	const bool singleRow = radioEnd - gap + groupGap <= resetX;
+	const int buttonY = singleRow ? radioRect.top + (radioHeight - buttonHeight) / 2 : radioRect.bottom + rowGap;
+	const int listTop = (std::max)(static_cast<int>(radioRect.bottom), buttonY + buttonHeight) + rowGap;
+	constexpr UINT layoutFlags = SWP_NOZORDER | SWP_NOACTIVATE;
+	int radioX = radioRect.left;
+	for (size_t i = 0; i < countof(radioIds); ++i)
+	{
+		SetWindowPos(GetDlgItem(hDlg, radioIds[i]), nullptr, radioX, radioRect.top, radioWidths[i], radioHeight, layoutFlags);
+		radioX += radioWidths[i] + gap;
+	}
+	SetWindowPos(reset, nullptr, resetX, buttonY, resetWidth, buttonHeight, layoutFlags);
+	SetWindowPos(save, nullptr, saveX, buttonY, saveWidth, buttonHeight, layoutFlags);
+	SetWindowPos(list, nullptr, listRect.left, listTop, RectWidth(listRect), listRect.bottom - listTop, layoutFlags);
+}
+
+void CSetPgDebug::ProcessDpiChange(const CDpiForDialog* apDpi)
+{
+	CSetPgBase::ProcessDpiChange(apDpi);
+	if (mh_Dlg)
+		OnPostLocalize(mh_Dlg);
+}
+
 GuiLoggingType CSetPgDebug::GetActivityLoggingType()
 {
 	CSetPgDebug* pDbgPg = (CSetPgDebug*)gpSetCls->GetPageObj(thi_Debug);
