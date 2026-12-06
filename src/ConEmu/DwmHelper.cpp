@@ -475,15 +475,19 @@ COLORREF CDwmHelper::BlendColors(COLORREF base, COLORREF tint, unsigned tintPerc
 		blend(GetBValue(base), GetBValue(tint)));
 }
 
-COLORREF CDwmHelper::ContrastingText(COLORREF background)
+double CDwmHelper::RelativeLuminance(COLORREF color)
 {
 	const auto linear = [](double channel) {
 		channel /= 255.0;
 		return channel <= 0.04045 ? channel / 12.92 : std::pow((channel + 0.055) / 1.055, 2.4);
 	};
-	const double luminance = 0.2126 * linear(GetRValue(background))
-		+ 0.7152 * linear(GetGValue(background)) + 0.0722 * linear(GetBValue(background));
-	return luminance >= 0.179 ? RGB(0, 0, 0) : RGB(255, 255, 255);
+	return 0.2126 * linear(GetRValue(color))
+		+ 0.7152 * linear(GetGValue(color)) + 0.0722 * linear(GetBValue(color));
+}
+
+COLORREF CDwmHelper::ContrastingText(COLORREF background)
+{
+	return RelativeLuminance(background) >= 0.179 ? RGB(0, 0, 0) : RGB(255, 255, 255);
 }
 
 bool CDwmHelper::IsThemed()

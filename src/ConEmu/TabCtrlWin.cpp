@@ -118,24 +118,48 @@ static void PaintTabBarBuffered(HWND window, HDC target, const RECT& dirty, void
 	if (buffer) DeleteDC(buffer);
 }
 
+static COLORREF TintTabAccent(COLORREF accent, double luminance)
+{
+	// Blend towards the target without changing the accent to a different hue.
+	const bool lighten = CDwmHelper::RelativeLuminance(accent) < luminance;
+	const COLORREF tint = lighten ? RGB(255, 255, 255) : RGB(0, 0, 0);
+	unsigned first = 0, last = 100;
+	while (first < last)
+	{
+		const auto percent = (first + last) / 2;
+		const auto shade = CDwmHelper::BlendColors(accent, tint, percent);
+		const auto shadeLuminance = CDwmHelper::RelativeLuminance(shade);
+		if (lighten ? shadeLuminance >= luminance : shadeLuminance <= luminance)
+			last = percent;
+		else
+			first = percent + 1;
+	}
+	return CDwmHelper::BlendColors(accent, tint, first);
+}
+
 static void PaintConsoleTabs(HWND tabs, HDC dc)
 {
 	auto colors = GetTabPalette();
 	const bool highContrast = CDwmHelper::IsHighContrast();
 	const bool dark = !highContrast && CDwmHelper::IsWindowsDarkMode();
 	const bool useAccent = gpSet && gpSet->isTabsUseWindowsAccent;
-	if (!highContrast && !useAccent)
+	if (!highContrast)
 	{
-		if (dark)
+		colors.activeText = colors.text = dark ? RGB(255, 255, 255) : RGB(0, 0, 0);
+		if (useAccent)
+		{
+			colors.active = TintTabAccent(colors.strip, dark ? 0.17 : 0.20);
+			colors.inactive = TintTabAccent(colors.strip, dark ? 0.020 : 0.68);
+		}
+		else if (dark)
 		{
 			colors.inactive = RGB(42, 42, 42);
-			colors.active = RGB(74, 74, 74);
+			colors.active = RGB(117, 117, 117);
 		}
 		else
 		{
 			colors.inactive = colors.active;
-			colors.text = colors.activeText;
-			colors.active = CDwmHelper::BlendColors(colors.active, colors.activeText, 17);
+			colors.active = CDwmHelper::BlendColors(colors.active, colors.activeText, 41);
 		}
 	}
 
@@ -156,7 +180,7 @@ static void PaintConsoleTabs(HWND tabs, HDC dc)
 	const auto alternate = highContrast ? GetSysColor(COLOR_WINDOW)
 		: CDwmHelper::BlendColors(colors.inactive, colors.text, 7);
 	const auto alternateText = highContrast ? GetSysColor(COLOR_WINDOWTEXT)
-		: CDwmHelper::ContrastingText(alternate);
+		: colors.text;
 	POINT cursor = {};
 	GetCursorPos(&cursor);
 	ScreenToClient(tabs, &cursor);
@@ -186,8 +210,7 @@ static void PaintConsoleTabs(HWND tabs, HDC dc)
 		const auto hover = useAccent
 			? CDwmHelper::BlendColors(normal, colors.active, 50) : DarkMode::Hover;
 		const auto background = isSelected ? colors.active : hovered ? hover : normal;
-		const auto foreground = isSelected ? colors.activeText
-			: hovered ? CDwmHelper::ContrastingText(background) : (i % 2 == 0 ? colors.text : alternateText);
+		const auto foreground = isSelected ? colors.activeText : (i % 2 == 0 ? colors.text : alternateText);
 		SetDCBrushColor(dc, background);
 		FillRect(dc, &item, brush);
 		if (isSelected || (info.dwState & TCIS_HIGHLIGHTED))
