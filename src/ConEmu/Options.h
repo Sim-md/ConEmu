@@ -770,6 +770,7 @@ struct Settings
 		//reg->Load(L"TabsLocation", nTabsLocation);
 		BYTE nTabsLocation; // 0 - top, 1 - bottom
 		bool isTabsUseWindowsAccent;
+		bool isTabsSwapShades;
 		//reg->Load(L"TabIcons", isTabIcons);
 		bool isTabIcons;
 		//reg->Load(L"OneTabPerGroup", isOneTabPerGroup);

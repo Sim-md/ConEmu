@@ -355,6 +355,11 @@ bool CSetDlgButtons::ProcessButtonClick(HWND hDlg, WORD CB, BYTE uCheck)
 			if (gpConEmu->mp_TabBar)
 				gpConEmu->mp_TabBar->Invalidate();
 			break;
+		case cbTabsSwapShades:
+			gpSet->isTabsSwapShades = (uCheck == BST_CHECKED);
+			if (gpConEmu->mp_TabBar)
+				gpConEmu->mp_TabBar->Invalidate();
+			break;
 		case cbOneTabPerGroup:
 			OnBtn_OneTabPerGroup(hDlg, CB, uCheck);
 			break;

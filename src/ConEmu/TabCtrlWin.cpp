@@ -143,6 +143,7 @@ static void PaintConsoleTabs(HWND tabs, HDC dc)
 	const bool highContrast = CDwmHelper::IsHighContrast();
 	const bool dark = !highContrast && CDwmHelper::IsWindowsDarkMode();
 	const bool useAccent = gpSet && gpSet->isTabsUseWindowsAccent;
+	const bool swapShades = !highContrast && gpSet && gpSet->isTabsSwapShades;
 	if (!highContrast)
 	{
 		colors.activeText = colors.text = dark ? RGB(255, 255, 255) : RGB(0, 0, 0);
@@ -162,6 +163,8 @@ static void PaintConsoleTabs(HWND tabs, HDC dc)
 			colors.active = CDwmHelper::BlendColors(colors.active, colors.activeText, 41);
 		}
 	}
+	if (swapShades)
+		std::swap(colors.active, colors.inactive);
 
 	const int saved = SaveDC(dc);
 	const auto brush = static_cast<HBRUSH>(GetStockObject(DC_BRUSH));
@@ -178,7 +181,7 @@ static void PaintConsoleTabs(HWND tabs, HDC dc)
 	if (icons)
 		ImageList_GetIconSize(icons, &iconWidth, &iconHeight);
 	const auto alternate = highContrast ? GetSysColor(COLOR_WINDOW)
-		: CDwmHelper::BlendColors(colors.inactive, colors.text, 7);
+		: CDwmHelper::BlendColors(colors.inactive, swapShades ? colors.active : colors.text, 7);
 	const auto alternateText = highContrast ? GetSysColor(COLOR_WINDOWTEXT)
 		: colors.text;
 	POINT cursor = {};

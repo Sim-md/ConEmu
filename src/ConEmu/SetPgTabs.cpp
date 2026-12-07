@@ -54,6 +54,7 @@ LRESULT CSetPgTabs::OnInitDialog(HWND hDlg, bool abInitial)
 
 	checkDlgButton(hDlg, cbTabsLocationBottom, (gpSet->nTabsLocation == 1) ? BST_CHECKED : BST_UNCHECKED);
 	checkDlgButton(hDlg, cbTabsUseWindowsAccent, gpSet->isTabsUseWindowsAccent);
+	checkDlgButton(hDlg, cbTabsSwapShades, gpSet->isTabsSwapShades);
 
 	checkDlgButton(hDlg, cbOneTabPerGroup, gpSet->isOneTabPerGroup);
 
@@ -103,6 +104,55 @@ LRESULT CSetPgTabs::OnInitDialog(HWND hDlg, bool abInitial)
 	SetDlgItemText(hDlg, tAdminSuffix, gpSet->szAdminTitleSuffix);
 
 	return 0;
+}
+
+void CSetPgTabs::OnPostLocalize(HWND hDlg)
+{
+	const HWND accent = GetDlgItem(hDlg, cbTabsUseWindowsAccent);
+	const HWND swap = GetDlgItem(hDlg, cbTabsSwapShades);
+	RECT accentColumn{}, swapColumn{}, accentRect{}, swapRect{};
+	// The row above provides fixed column positions at the current DPI.
+	if (!GetWindowRect(GetDlgItem(hDlg, cbTabSelf), &accentColumn)
+		|| !GetWindowRect(GetDlgItem(hDlg, cbTabLazy), &swapColumn)
+		|| !GetWindowRect(accent, &accentRect) || !GetWindowRect(swap, &swapRect))
+		return;
+
+	const HDC dc = GetDC(hDlg);
+	if (!dc)
+		return;
+	const auto buttonWidth = [&](HWND button, int id)
+	{
+		const auto font = reinterpret_cast<HFONT>(SendMessage(button, WM_GETFONT, 0, 0));
+		const auto oldFont = font ? SelectObject(dc, font) : nullptr;
+		TEXTMETRIC metrics{};
+		GetTextMetrics(dc, &metrics);
+		const auto caption = GetDlgItemTextPtr(hDlg, id);
+		RECT text{};
+		DrawText(dc, caption.c_str(), -1, &text, DT_CALCRECT | DT_SINGLELINE | DT_HIDEPREFIX);
+		if (oldFont)
+			SelectObject(dc, oldFont);
+		return text.right + std::max(13L, metrics.tmHeight) + 10;
+	};
+	const LONG accentWidth = buttonWidth(accent, cbTabsUseWindowsAccent);
+	const LONG swapWidth = buttonWidth(swap, cbTabsSwapShades);
+	ReleaseDC(hDlg, dc);
+
+	const LONG columnWidth = RectWidth(accentColumn);
+	const LONG roomAfterSwap = swapRect.right - swapColumn.left - swapWidth;
+	const LONG shift = std::max(0L, std::min(accentWidth - columnWidth, roomAfterSwap));
+	POINT swapPos{swapColumn.left + shift, swapRect.top};
+	MapWindowPoints(nullptr, hDlg, &swapPos, 1);
+	constexpr UINT flags = SWP_NOZORDER | SWP_NOACTIVATE;
+	SetWindowPos(accent, nullptr, 0, 0, columnWidth + shift, RectHeight(accentRect), flags | SWP_NOMOVE);
+	SetWindowPos(swap, nullptr, swapPos.x, swapPos.y, swapRect.right - swapColumn.left - shift,
+		RectHeight(swapRect), flags);
+}
+
+void CSetPgTabs::ProcessDpiChange(const CDpiForDialog* apDpi)
+{
+	CSetPgBase::ProcessDpiChange(apDpi);
+	if (mh_Dlg)
+		OnPostLocalize(mh_Dlg);
 }
 
 INT_PTR CSetPgTabs::OnComboBox(HWND hDlg, WORD nCtrlId, WORD code)
