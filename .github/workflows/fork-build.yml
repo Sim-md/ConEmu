@@ -3,7 +3,7 @@ name: Fork build and tests
 # Release commits can supply their own headline as "Release YYMMDD: summary".
 run-name: >-
   ${{ startsWith(github.event.head_commit.message, 'Release ') && github.event.head_commit.message
-    || format('ConEmu 261207a: {0}', inputs.summary || github.event.head_commit.message || 'Manual build and tests') }}
+    || format('ConEmu 261211: {0}', inputs.summary || github.event.head_commit.message || 'Manual build and tests') }}
 
 on:
   push:

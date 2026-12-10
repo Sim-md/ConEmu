@@ -149,18 +149,19 @@ static void PaintConsoleTabs(HWND tabs, HDC dc)
 		colors.activeText = colors.text = dark ? RGB(255, 255, 255) : RGB(0, 0, 0);
 		if (useAccent)
 		{
-			colors.active = TintTabAccent(colors.strip, dark ? 0.17 : 0.20);
+			// Keep the alternating shade on the same side of the text contrast threshold after swapping.
+			colors.active = TintTabAccent(colors.strip, dark ? 0.22 : 0.14);
 			colors.inactive = TintTabAccent(colors.strip, dark ? 0.020 : 0.68);
 		}
 		else if (dark)
 		{
 			colors.inactive = RGB(42, 42, 42);
-			colors.active = RGB(117, 117, 117);
+			colors.active = RGB(128, 128, 128);
 		}
 		else
 		{
 			colors.inactive = colors.active;
-			colors.active = CDwmHelper::BlendColors(colors.active, colors.activeText, 41);
+			colors.active = CDwmHelper::BlendColors(colors.active, colors.activeText, 60);
 		}
 	}
 	if (swapShades)
@@ -213,14 +214,15 @@ static void PaintConsoleTabs(HWND tabs, HDC dc)
 		const auto hover = useAccent
 			? CDwmHelper::BlendColors(normal, colors.active, 50) : DarkMode::Hover;
 		const auto background = isSelected ? colors.active : hovered ? hover : normal;
-		const auto foreground = isSelected ? colors.activeText : (i % 2 == 0 ? colors.text : alternateText);
+		const auto indicator = isSelected ? colors.activeText : (i % 2 == 0 ? colors.text : alternateText);
+		const auto labelColor = highContrast ? indicator : CDwmHelper::ContrastingText(background);
 		SetDCBrushColor(dc, background);
 		FillRect(dc, &item, brush);
 		if (isSelected || (info.dwState & TCIS_HIGHLIGHTED))
 		{
 			RECT mark = item;
 			mark.top = mark.bottom - std::max(2, height / 9);
-			SetDCBrushColor(dc, foreground);
+			SetDCBrushColor(dc, indicator);
 			FillRect(dc, &mark, brush);
 		}
 
@@ -232,7 +234,7 @@ static void PaintConsoleTabs(HWND tabs, HDC dc)
 			ImageList_Draw(icons, info.iImage, dc, item.left, item.top + (height - iconHeight) / 2, ILD_TRANSPARENT);
 			item.left += iconWidth + padding;
 		}
-		SetTextColor(dc, foreground);
+		SetTextColor(dc, labelColor);
 		if (item.right > item.left)
 			DrawTextW(dc, label, -1, &item, DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS | DT_NOPREFIX);
 	}
