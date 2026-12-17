@@ -39,6 +39,7 @@ private:
 	HANDLE inputThread_ = nullptr, outputThread_ = nullptr, job_ = nullptr;
 	HANDLE guiOwner_ = nullptr, serverOwner_ = nullptr;
 	PROCESS_INFORMATION child_ = {};
+	HMODULE localPty_ = nullptr;
 	ResizePty resizePty_ = nullptr;
 	ClosePty closePty_ = nullptr;
 	SrvAnsi* ansi_ = nullptr;
@@ -60,13 +61,40 @@ private:
 	std::wstring originalTitle_;
 };
 
+// Only probe the helper's installation directory, never the shell's working
+// directory or PATH. Win32 and x64 helpers may share the same installation.
+HMODULE LoadLocalConPty()
+{
+	std::wstring path(gsExePathName);
+	const auto slash = path.rfind(L'\\');
+	if (slash == std::wstring::npos)
+		return nullptr;
+	path.resize(slash + 1);
+#if defined(_M_ARM64) || defined(__aarch64__)
+	path += L"conpty\\arm64\\";
+#elif defined(_WIN64)
+	path += L"conpty\\x64\\";
+#else
+	path += L"conpty\\x86\\";
+#endif
+	if (GetFileAttributesW((path + L"OpenConsole.exe").c_str()) == INVALID_FILE_ATTRIBUTES)
+		return nullptr;
+	return LoadLibraryExW((path + L"conpty.dll").c_str(), nullptr,
+		LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
+}
+
 bool ConPtySession::Start(const wchar_t* command)
 {
-	const auto kernel = GetModuleHandleW(L"kernel32.dll");
-	const auto createPty = reinterpret_cast<CreatePty>(GetProcAddress(kernel, "CreatePseudoConsole"));
-	resizePty_ = reinterpret_cast<ResizePty>(GetProcAddress(kernel, "ResizePseudoConsole"));
-	closePty_ = reinterpret_cast<ClosePty>(GetProcAddress(kernel, "ClosePseudoConsole"));
-	if (!createPty || !resizePty_ || !closePty_)
+	CreatePty createPty = nullptr;
+	// A pseudoconsole handle must be resized and closed by its creator.
+	const auto bind = [&](HMODULE module) {
+		createPty = reinterpret_cast<CreatePty>(GetProcAddress(module, "CreatePseudoConsole"));
+		resizePty_ = reinterpret_cast<ResizePty>(GetProcAddress(module, "ResizePseudoConsole"));
+		closePty_ = reinterpret_cast<ClosePty>(GetProcAddress(module, "ClosePseudoConsole"));
+		return createPty && resizePty_ && closePty_;
+	};
+	localPty_ = LoadLocalConPty();
+	if ((!localPty_ || !bind(localPty_)) && !bind(GetModuleHandleW(L"kernel32.dll")))
 	{
 		SetLastError(ERROR_NOT_SUPPORTED);
 		return false;
@@ -364,6 +392,11 @@ void ConPtySession::Close()
 		WaitForSingleObject(outputThread_, INFINITE);
 		CloseHandle(outputThread_);
 		outputThread_ = nullptr;
+	}
+	if (localPty_)
+	{
+		FreeLibrary(localPty_);
+		localPty_ = nullptr;
 	}
 	if (ansi_)
 	{
