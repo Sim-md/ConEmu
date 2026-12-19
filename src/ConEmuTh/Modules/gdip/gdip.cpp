@@ -102,7 +102,6 @@ struct GDIPlusDecoder
 	ULONG_PTR gdiplusToken; bool bTokenInitialized;
 	HRESULT nErrNumber, nLastError;
 	//bool bUseICM, bForceSelfDisplay, bCMYK2RGB;
-	BOOL bCoInitialized;
 	//const wchar_t* pszPluginKey;
 	//BOOL bAsDisplay;
 	BOOL bCancelled;
@@ -180,7 +179,7 @@ struct GDIPlusDecoder
 	{
 		nMagic = eGdiStr_Decoder;
 		hGDIPlus = NULL; gdiplusToken = NULL; bTokenInitialized = false;
-		nErrNumber = 0; nLastError = 0; //bUseICM = false; bCoInitialized = FALSE; bCMYK2RGB = false;
+		nErrNumber = 0; nLastError = 0; //bUseICM = false; bCMYK2RGB = false;
 		//pszPluginKey = NULL;
 		bCancelled = FALSE;
 		//bForceSelfDisplay = false;
@@ -193,8 +192,6 @@ struct GDIPlusDecoder
 		nErrNumber = 0;
 		//pszPluginKey = pInit->pRegKey;
 		//ReloadConfig();
-		HRESULT hrCoInitialized = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
-		bCoInitialized = SUCCEEDED(hrCoInitialized);
 		wchar_t FullPath[MAX_PATH*2+15]; FullPath[0] = 0;
 		//if (ghModule)
 		//{
@@ -330,12 +327,6 @@ struct GDIPlusDecoder
 			}
 
 			hGDIPlus = NULL;
-		}
-
-		if (bCoInitialized)
-		{
-			bCoInitialized = FALSE;
-			CoUninitialize();
 		}
 
 		FREE(this);

@@ -776,11 +776,13 @@ class CQueueProcessor
 		{
 			CQueueProcessor<T>* pThis = (CQueueProcessor<T>*)pParam;
 
+			pThis->OnThreadStarted();
 			while(!pThis->IsTerminationRequested())
 			{
 				if (pThis->ProcessingStep())
 					break;
 			}
+			pThis->OnThreadStopped();
 
 			return 0;
 		};

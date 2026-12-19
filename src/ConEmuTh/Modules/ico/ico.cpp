@@ -778,14 +778,12 @@ struct ICODecoder
 	DWORD   nMagic;
 	DWORD   nErrNumber;
 	BOOL    bCancelled;
-	bool    gbCoInitialized, gbTokenInitialized;
+	bool    gbTokenInitialized;
 	ULONG_PTR gdiplusToken;
 
 	BOOL Init(struct CET_Init* pInit)
 	{
 		pInit->pContext = this;
-		HRESULT hrCoInitialized = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
-		gbCoInitialized = SUCCEEDED(hrCoInitialized);
 		Gdiplus::GdiplusStartupInput gdiplusStartupInput;
 		Gdiplus::Status lRc = GdiplusStartup(&gdiplusToken, &gdiplusStartupInput, NULL);
 
@@ -808,12 +806,6 @@ struct ICODecoder
 		{
 			Gdiplus::GdiplusShutdown(gdiplusToken);
 			gbTokenInitialized = false;
-		}
-
-		if (gbCoInitialized)
-		{
-			gbCoInitialized = FALSE;
-			CoUninitialize();
 		}
 
 		FREE(this);

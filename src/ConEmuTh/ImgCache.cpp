@@ -61,11 +61,6 @@ CImgCache::CImgCache(HMODULE hSelf)
 
 	LoadModules();
 
-	// Initialize Com
-	HRESULT hr = CoInitializeEx(nullptr, COINIT_MULTITHREADED);
-	_ASSERTE(SUCCEEDED(hr) || (hr == RPC_E_CHANGED_MODE));
-	mb_comInitialized = SUCCEEDED(hr);
-
 	//// Alpha blending
 	//mh_MsImg32 = LoadLibrary(L"Msimg32.dll");
 	//if (mh_MsImg32) {
@@ -114,11 +109,6 @@ CImgCache::~CImgCache(void)
 		mp_ShellLoader = NULL;
 	}
 
-	// Done Com
-	if (mb_comInitialized)
-	{
-		CoUninitialize();
-	}
 }
 
 void CImgCache::LoadModules()

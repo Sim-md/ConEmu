@@ -129,7 +129,6 @@ class CImgCache
 		BOOL LoadShellIcon(struct IMAGE_CACHE_INFO* pItem, BOOL bLargeIcon = TRUE);
 
 	protected:
-		bool mb_comInitialized = false;
 		IStorage *mp_RootStorage = nullptr, *mp_CurrentStorage = nullptr;
 		BOOL LoadPreview();
 };
@@ -188,10 +187,7 @@ class CImgLoader : public CQueueProcessor<IMAGE_CACHE_INFO*>
 		// Здесь потомок может выполнить CoInitialize например
 		HRESULT OnThreadStarted() override
 		{
-			if (!mb_comInitialized)
-			{
-				mb_comInitialized = SUCCEEDED(CoInitializeEx(nullptr, COINIT_MULTITHREADED));
-			}
+			mb_comInitialized = SUCCEEDED(CoInitializeEx(nullptr, COINIT_MULTITHREADED));
 			return S_OK;
 		}
 		// Здесь потомок может выполнить CoUninitialize например
